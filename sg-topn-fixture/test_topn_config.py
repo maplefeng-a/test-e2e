@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parent
 GAMES = json.loads((ROOT / "games.json").read_text(encoding="utf-8"))
 AVAILABLE = len(GAMES)
-DEFAULT_TOP_N = 5
+DEFAULT_TOP_N = 7
 VIEWERS = ("A", "B", "C")
 
 
@@ -110,11 +110,26 @@ class TopNConfigTest(unittest.TestCase):
         self.assertEqual(200, status, body)
         return len(body["items"])
 
-    def test_default_is_five_before_any_save(self):
-        self.assertEqual(DEFAULT_TOP_N, self.fixture.preferences("A")["topN"])
-        self.assertEqual(5, self.list_len("A"))
+    def test_default_is_seven_before_any_save(self):
+        # Issue #18 需求确认：默认 7 条。
+        self.assertEqual(7, DEFAULT_TOP_N)
+        self.assertEqual(7, self.fixture.preferences("A")["topN"])
+        self.assertEqual(7, self.list_len("A"))
         for viewer in VIEWERS:
-            self.assertEqual(5, self.fixture.preferences(viewer)["topN"])
+            self.assertEqual(7, self.fixture.preferences(viewer)["topN"])
+
+    def test_saved_three_and_five_keep_their_values(self):
+        # 已明确保存 3 条或 5 条的身份不被新默认覆盖。
+        for viewer, value in (("A", 3), ("B", 5)):
+            status, body = self.fixture.save(viewer, value)
+            self.assertEqual(200, status, body)
+        self.fixture.restart()
+        self.assertEqual(3, self.fixture.preferences("A")["topN"])
+        self.assertEqual(3, self.list_len("A"))
+        self.assertEqual(5, self.fixture.preferences("B")["topN"])
+        self.assertEqual(5, self.list_len("B"))
+        # 从未保存过的 C 用新默认值。
+        self.assertEqual(7, self.fixture.preferences("C")["topN"])
 
     def test_saves_one_seven_twenty_within_range(self):
         for value in (1, 7, 20):
