@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA 观赛助手 · 本地合成数据演示</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">🏀</span>
+    <div>
+      <h1>NBA 观赛助手</h1>
+      <p class="subtitle">按你的偏好挑比赛：每日推荐 · 时段适配 · 实时切换建议</p>
+    </div>
+  </div>
+  <ul class="chips" id="meta-chips">
+    <li class="chip">合成数据加载中…</li>
+  </ul>
+</header>
+
+<main class="layout">
+  <aside class="panel" id="preferences-panel" aria-labelledby="prefs-title">
+    <div class="panel-head">
+      <h2 id="prefs-title">偏好设置</h2>
+      <span class="panel-hint">保存后刷新 / 重启都保留</span>
+    </div>
+    <form id="prefs-form" class="prefs" novalidate>
+      <label class="field">
+        <span>主队</span>
+        <select name="homeTeam" id="pref-home" data-testid="pref-home"></select>
+      </label>
+      <label class="field">
+        <span>球星</span>
+        <select name="starPlayer" id="pref-star" data-testid="pref-star"></select>
+      </label>
+      <label class="field">
+        <span>赛事类型</span>
+        <select name="competition" id="pref-competition" data-testid="pref-competition"></select>
+      </label>
+      <label class="field">
+        <span>常看时段</span>
+        <select name="timeWindow" id="pref-window" data-testid="pref-window"></select>
+      </label>
+      <label class="field">
+        <span>推荐条数（1–20）</span>
+        <input name="topN" id="pref-topn" data-testid="pref-topn" type="text"
+               inputmode="numeric" autocomplete="off" value="5">
+      </label>
+      <label class="field check">
+        <input type="checkbox" name="onlyHomeTeam" id="pref-only-home" data-testid="pref-only-home">
+        <span>只看主队比赛</span>
+      </label>
+      <p class="error" id="pref-error" data-testid="pref-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" class="btn primary" data-testid="pref-save">保存偏好</button>
+        <button type="button" class="btn ghost" id="pref-reset">恢复默认</button>
+      </div>
+      <p class="saved" id="pref-saved" data-testid="pref-saved">当前保存：加载中…</p>
+    </form>
+  </aside>
+
+  <div class="content">
+    <section class="panel" aria-labelledby="reco-title">
+      <div class="panel-head">
+        <h2 id="reco-title">每日推荐</h2>
+        <div class="date-picker">
+          <label for="date-select">比赛日</label>
+          <select id="date-select" data-testid="date-select"></select>
+        </div>
+      </div>
+      <p class="reco-meta" id="reco-meta" data-testid="reco-meta">加载中…</p>
+      <p class="notice" id="reco-note" data-testid="reco-note" hidden></p>
+      <div class="cards" id="reco-list" data-testid="reco-list"></div>
+      <div class="feedback-strip" id="feedback-strip" data-testid="feedback-strip" hidden>
+        <h3>已反馈标记</h3>
+        <ul id="feedback-items"></ul>
+      </div>
+    </section>
+
+    <section class="panel" id="live-panel" aria-labelledby="live-title">
+      <div class="panel-head">
+        <h2 id="live-title">实时切换建议</h2>
+        <div class="date-picker">
+          <label for="scene-select">合成实时场景</label>
+          <select id="scene-select" data-testid="scene-select"></select>
+        </div>
+      </div>
+      <div id="live-body" data-testid="live-body" class="live-body">加载中…</div>
+    </section>
+
+    <footer class="footnote">
+      全部赛程、比分与球员均为本地合成数据，不访问真实赛事服务，也不需要任何外部凭据。
+      时间口径：<span id="tz-note">Asia/Shanghai</span>（UTC+8）。
+    </footer>
+  </div>
+</main>
+
+<div class="toast" id="toast" data-testid="toast" role="status" aria-live="polite" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

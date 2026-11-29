@@ -1,0 +1,46 @@
+[
+  {
+    "id": "clutch-q4",
+    "label": "末节胶着 · 第四节 02:15 · 101-98",
+    "gameId": "20261129-03",
+    "period": 4,
+    "clock": "02:15",
+    "homeScore": 101,
+    "awayScore": 98,
+    "momentum": "主队",
+    "watching": "松林火箭 vs 港湾巨浪（已结束回放）"
+  },
+  {
+    "id": "clutch-q4-tie",
+    "label": "末节平分 · 第四节 04:30 · 92-92",
+    "gameId": "20261129-04",
+    "period": 4,
+    "clock": "04:30",
+    "homeScore": 92,
+    "awayScore": 92,
+    "momentum": "客队",
+    "watching": "南岸风暴 vs 海角极光（未开始）"
+  },
+  {
+    "id": "blowout-q3",
+    "label": "第三节拉开 · 第三节 04:40 · 88-64",
+    "gameId": "20261129-07",
+    "period": 3,
+    "clock": "04:40",
+    "homeScore": 88,
+    "awayScore": 64,
+    "momentum": "主队",
+    "watching": "银湖翼阵 vs 白沙旋风（未开始）"
+  },
+  {
+    "id": "early-q2",
+    "label": "次节常规 · 第二节 03:10 · 48-45",
+    "gameId": "20261129-01",
+    "period": 2,
+    "clock": "03:10",
+    "homeScore": 48,
+    "awayScore": 45,
+    "momentum": "主队",
+    "watching": "北城飞鸟 vs 云岭雪豹（未开始）"
+  }
+]

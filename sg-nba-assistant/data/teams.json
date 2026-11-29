@@ -1,0 +1,98 @@
+{
+  "北城飞鸟": {
+    "rank": 1,
+    "winPct": 0.75,
+    "streak": 6,
+    "conference": "东部"
+  },
+  "高原飞驰": {
+    "rank": 2,
+    "winPct": 0.69,
+    "streak": 2,
+    "conference": "西部"
+  },
+  "晨岛星群": {
+    "rank": 3,
+    "winPct": 0.63,
+    "streak": -1,
+    "conference": "东部"
+  },
+  "金湾船队": {
+    "rank": 4,
+    "winPct": 0.6,
+    "streak": 1,
+    "conference": "西部"
+  },
+  "西岭剑鱼": {
+    "rank": 5,
+    "winPct": 0.56,
+    "streak": 2,
+    "conference": "东部"
+  },
+  "银湖翼阵": {
+    "rank": 6,
+    "winPct": 0.53,
+    "streak": 5,
+    "conference": "西部"
+  },
+  "东港长鲸": {
+    "rank": 7,
+    "winPct": 0.52,
+    "streak": 1,
+    "conference": "东部"
+  },
+  "石桥先锋": {
+    "rank": 8,
+    "winPct": 0.49,
+    "streak": 3,
+    "conference": "西部"
+  },
+  "南岸风暴": {
+    "rank": 9,
+    "winPct": 0.47,
+    "streak": -2,
+    "conference": "东部"
+  },
+  "松林火箭": {
+    "rank": 10,
+    "winPct": 0.45,
+    "streak": 1,
+    "conference": "西部"
+  },
+  "雾城闪电": {
+    "rank": 11,
+    "winPct": 0.43,
+    "streak": 1,
+    "conference": "东部"
+  },
+  "河谷快车": {
+    "rank": 12,
+    "winPct": 0.41,
+    "streak": -3,
+    "conference": "西部"
+  },
+  "海角极光": {
+    "rank": 13,
+    "winPct": 0.39,
+    "streak": 1,
+    "conference": "东部"
+  },
+  "云岭雪豹": {
+    "rank": 14,
+    "winPct": 0.37,
+    "streak": -1,
+    "conference": "西部"
+  },
+  "港湾巨浪": {
+    "rank": 15,
+    "winPct": 0.35,
+    "streak": 2,
+    "conference": "东部"
+  },
+  "白沙旋风": {
+    "rank": 16,
+    "winPct": 0.32,
+    "streak": -4,
+    "conference": "西部"
+  }
+}
