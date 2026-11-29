@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>观赛助手</title>
+<main>
+  <h1>推荐比赛</h1>
+  <p id="status" role="status"></p>
+  <ol id="matches"></ol>
+</main>
+<script>
+  const viewer = new URLSearchParams(location.search).get('viewer') || 'A';
+  const status = document.querySelector('#status');
+  fetch('/api/recommendations?' + new URLSearchParams({ viewer })).then(response => {
+    if (!response.ok) throw new Error('比赛读取失败');
+    return response.json();
+  }).then(({ items }) => {
+    const matches = document.querySelector('#matches');
+    for (const game of items) {
+      const match = document.createElement('li');
+      match.textContent = game.home + ' 对 ' + game.away + ' · ' + game.tipoff;
+      matches.append(match);
+    }
+    status.textContent = '共 ' + items.length + ' 场';
+  }).catch(error => { status.textContent = error.message; });
+</script>
+</html>
