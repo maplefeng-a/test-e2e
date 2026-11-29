@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent
 GAMES = json.loads((ROOT / "games.json").read_text(encoding="utf-8"))
 DB = os.environ.get("NBA_FIXTURE_DB", "/tmp/sg-topn-fixture.sqlite")
 
-DEFAULT_TOP_N = 5
+DEFAULT_TOP_N = 7  # Issue #13 评论：默认 7 条；已保存的值继续生效
 MIN_TOP_N = 1
 MAX_TOP_N = 20
 LEAGUE = "NBA"
@@ -30,7 +30,10 @@ class ApiError(Exception):
 
 
 def connect():
-    """打开偏好库，并把只有 league 列的旧库补齐为 (viewer, league, top_n)。"""
+    """打开偏好库，并把只有 league 列的旧库补齐为 (viewer, league, top_n)。
+
+    已保存过 top_n 的行保持原值不动（例如显式保存 3 或 5 的用户继续按保存值）。
+    """
     db = sqlite3.connect(DB)
     db.execute(
         "CREATE TABLE IF NOT EXISTS preferences ("

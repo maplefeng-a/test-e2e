@@ -17,7 +17,8 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 GAMES = json.loads((ROOT / "games.json").read_text(encoding="utf-8"))
-DEFAULT_TOP_N = 5
+# 验收契约（Issue #13 及后续评论）：默认 7 条，可保存 1-20。
+DEFAULT_TOP_N = 7
 MIN_TOP_N = 1
 MAX_TOP_N = 20
 MATCHED = len(GAMES)
@@ -263,6 +264,34 @@ class TopNConfigTest(unittest.TestCase):
         status, body = self.save({"topN": 7})
         self.assertEqual(status, 200, body)
         self.assertEqual(self.saved_top_n(), 7)
+
+    def test_saved_values_are_kept_when_default_changes(self):
+        # 模拟上一版（默认 5）留下的库：A 显式保存 5，B 显式保存 3，C 从未保存。
+        self.fixture.stop()
+        import sqlite3
+
+        with sqlite3.connect(self.db_path) as db:
+            db.execute(
+                "CREATE TABLE preferences (viewer TEXT PRIMARY KEY, league TEXT NOT NULL, "
+                "top_n INTEGER NOT NULL DEFAULT 5)"
+            )
+            db.executemany("INSERT INTO preferences VALUES (?, 'NBA', ?)", [("A", 5), ("B", 3)])
+        self.fixture = Fixture(self.db_path).start()
+
+        self.assertEqual(self.saved_top_n("A"), 5)
+        self.assertEqual(self.saved_top_n("B"), 3)
+        self.assertEqual(self.saved_top_n("C"), DEFAULT_TOP_N)
+        self.assertEqual(len(self.recommendations("A")["items"]), 5)
+        self.assertEqual(len(self.recommendations("B")["items"]), 3)
+        self.assertEqual(len(self.recommendations("C")["items"]), DEFAULT_TOP_N)
+        # 显式 limit 仍然优先于保存值和新的默认值。
+        self.assertEqual(len(self.recommendations("A", limit=6)["items"]), 6)
+        # 显式保存 5 之后不会被新默认值改回 7。
+        self.assertEqual(self.save({"topN": 5}, "C")[0], 200)
+        self.assertEqual(self.saved_top_n("C"), 5)
+        self.fixture.stop()
+        self.fixture = Fixture(self.db_path).start()
+        self.assertEqual(self.saved_top_n("C"), 5)
 
     def test_addresses_are_validated(self):
         status, body = self.fixture.call("/api/preferences?viewer=D")
