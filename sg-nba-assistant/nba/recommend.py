@@ -98,21 +98,62 @@ def score_game(dataset, game: dict, preferences: dict, feedback: str | None) -> 
     return {"score": round(total, 1), "factors": factors, "feedback": feedback, "feedbackNote": feedback_note}
 
 
-def recommend(dataset, preferences: dict, date: str, feedback: dict[str, str]) -> dict:
-    """计算某一天的推荐列表（含匹配数、TopN 截断与不足提示）。"""
+def build_breakdown(game: dict, factors: list[dict], feedback: str | None, score: float) -> dict:
+    """把一场比赛的实际计分行整理成可展开明细（与卡面分数同一精度）。"""
+
+    rows = [
+        {"key": item["factor"], "label": item["label"], "delta": item["delta"], "text": item["text"], "kind": "base"}
+        for item in factors
+    ]
+    rows.append(
+        {
+            "key": "popularity",
+            "label": FACTOR_LABELS["hot"],
+            "delta": round(game["popularity"] * POPULARITY_FACTOR, 2),
+            "text": f"关注度 {game['popularity']}/100 × 系数 {POPULARITY_FACTOR} · {game['broadcast']}",
+            "kind": "popularity",
+        }
+    )
+    if feedback in FEEDBACK_PENALTY:
+        rows.append(
+            {
+                "key": "feedback",
+                "label": "反馈扣分",
+                "delta": FEEDBACK_PENALTY[feedback],
+                "text": f"{FEEDBACK_LABELS[feedback]}，直接扣 {abs(FEEDBACK_PENALTY[feedback]):.1f} 分",
+                "kind": "feedback",
+            }
+        )
+    return {"rows": rows, "total": score, "formula": "合计 = round(Σ分项 + 关注度×0.15 + 反馈扣分, 1)"}
+
+
+def recommend(dataset, preferences: dict, date: str, feedback: dict[str, str],
+              view: str | None = None, include_finished: bool = True,
+              window_mode: str = "overlap") -> dict:
+    """计算某一天的推荐列表（含匹配数、TopN 截断与不足提示）。
+
+    view/include_finished 只影响本次榜单结果，不写回任何已保存偏好。
+    window_mode="overlap" 沿用第 1 轮「可观看时段」口径；"tipoff" 按开赛时间落点判定。
+    """
 
     top_n = int(preferences["topN"])
-    window_key = preferences.get("timeWindow", "all")
     only_home = bool(preferences.get("onlyHomeTeam"))
     home_team = preferences.get("homeTeam")
+    page_view = view if view is not None else "pref"
+    resolved = dataset.resolve_view(page_view, preferences.get("timeWindow", "all"))
+    window_key = resolved["windowKey"]
 
     games = dataset.games_on(date)
-    candidates = [game for game in games if dataset.in_window(game, window_key)]
+    if window_mode == "tipoff":
+        windowed = [game for game in games if dataset.tipoff_in_window(game, window_key)]
+    else:
+        windowed = [game for game in games if dataset.in_window(game, window_key)]
+    candidates = [game for game in windowed if include_finished or game["status"] != "final"]
     if only_home and home_team:
         candidates = [game for game in candidates if home_team in (game["home"], game["away"])]
 
     cold_start = not (preferences.get("homeTeam") or preferences.get("starPlayer")
-                      or only_home or window_key != "all"
+                      or only_home or preferences.get("timeWindow", "all") != "all"
                       or preferences.get("competition") not in (None, "", "全部"))
 
     scored = []
@@ -120,7 +161,9 @@ def recommend(dataset, preferences: dict, date: str, feedback: dict[str, str]) -
         detail = score_game(dataset, game, preferences, feedback.get(game["id"]))
         item = dataset.describe(game)
         item["score"] = detail["score"]
+        item["scoreText"] = f"{detail['score']:.1f}"
         item["factors"] = detail["factors"]
+        item["breakdown"] = build_breakdown(game, detail["factors"], feedback.get(game["id"]), detail["score"])
         item["feedback"] = detail["feedback"] or "none"
         item["feedbackNote"] = detail["feedbackNote"]
         reasons = [dict(factor) for factor in detail["factors"]]
@@ -134,7 +177,7 @@ def recommend(dataset, preferences: dict, date: str, feedback: dict[str, str]) -
             ),
             "delta": round(game["popularity"] * POPULARITY_FACTOR, 1),
         }
-        reasons.sort(key=lambda item: -item["delta"])
+        reasons.sort(key=lambda entry: -entry["delta"])
         if cold_start:
             reasons.insert(0, hot)
         else:
@@ -147,7 +190,7 @@ def recommend(dataset, preferences: dict, date: str, feedback: dict[str, str]) -
     shown = scored[:top_n]
 
     note = None
-    if len(shown) < top_n:
+    if 0 < len(shown) < top_n:
         note = f"当日仅匹配 {len(shown)} 场，按实际匹配显示（TopN={top_n}）"
 
     feedback_items = []
@@ -163,6 +206,10 @@ def recommend(dataset, preferences: dict, date: str, feedback: dict[str, str]) -
                 }
             )
 
+    finished_hidden = 0
+    if not include_finished:
+        finished_hidden = sum(1 for game in windowed if game["status"] == "final")
+
     return {
         "items": shown,
         "meta": {
@@ -172,7 +219,20 @@ def recommend(dataset, preferences: dict, date: str, feedback: dict[str, str]) -
             "shown": len(shown),
             "coldStart": cold_start,
             "window": window_key,
+            "windowView": page_view,
+            "windowKey": window_key,
+            "windowLabel": resolved["label"],
+            "windowRange": {
+                "startMinutes": resolved["startMinutes"],
+                "endMinutes": resolved["endMinutes"],
+                "crossMidnight": resolved["crossMidnight"],
+            },
             "windowApplied": window_key != "all",
+            "windowMode": window_mode,
+            "includeFinished": bool(include_finished),
+            "finishedOnDate": sum(1 for game in games if game["status"] == "final"),
+            "finishedHidden": finished_hidden,
+            "empty": not candidates,
             "onlyHomeTeam": bool(only_home and home_team),
             "note": note,
             "totalGamesOnDate": len(games),

@@ -21,20 +21,36 @@ DESKTOP = {"width": 1440, "height": 900}
 NARROW = {"width": 390, "height": 844}
 
 
-@pytest.fixture()
-def page_and_server(server):
+@pytest.fixture(scope="module")
+def browser():
     with sync_api.sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        context = browser.new_context(viewport=DESKTOP, locale="zh-CN")
-        page = context.new_page()
-        page.set_default_timeout(15000)
-        page.goto(server.url("/?viewer=ui-check"), wait_until="domcontentloaded")
-        page.wait_for_selector("body[data-ready='1']")
+        instance = playwright.chromium.launch(args=["--disable-dev-shm-usage", "--no-sandbox"])
         try:
-            yield page, server
+            yield instance
         finally:
-            context.close()
-            browser.close()
+            instance.close()
+
+
+@pytest.fixture()
+def page_and_server(server, browser):
+    context = browser.new_context(viewport=DESKTOP, locale="zh-CN")
+    page = context.new_page()
+    page.set_default_timeout(15000)
+    page.goto(server.url("/?viewer=ui-check"), wait_until="domcontentloaded")
+    page.wait_for_selector("body[data-ready='1']")
+    try:
+        yield page, server
+    finally:
+        context.close()
+
+
+def open_prefs(page) -> None:
+    """第 2 轮首页把偏好面板收进折叠区，测试先展开再操作表单。"""
+
+    details = page.locator("[data-testid='prefs-details']")
+    if details.get_attribute("open") is None:
+        page.locator("[data-testid='prefs-summary']").click()
+    expect(page.locator("[data-testid='prefs-form']")).to_be_visible()
 
 
 def no_horizontal_scroll(page) -> bool:
@@ -51,7 +67,7 @@ def test_home_page_renders_five_recommendations(page_and_server):
     assert page.locator("[data-testid='pref-topn']").input_value() == "5"
     # 五要素：对阵、状态、时间、理由、分数
     first = cards.first.inner_text()
-    for token in ("未开始" if "未开始" in first else "进行中", "开赛", "预计结束", "推荐理由", "推荐分"):
+    for token in ("未开始" if "未开始" in first else "进行中", "开赛", "预计结束", "推荐理由", "综合分"):
         assert token in first, f"缺少卡片要素：{token}"
     assert page.locator("[data-testid='live-action']").inner_text() in {"建议切换", "择机切换", "建议继续观看"}
 
@@ -75,6 +91,7 @@ def test_narrow_layout_is_usable(page_and_server):
     for index in range(cards.count()):
         box = cards.nth(index).bounding_box()
         assert box and box["x"] >= 0 and box["x"] + box["width"] <= NARROW["width"] + 1
+    open_prefs(page)
     save_button = page.locator("[data-testid='pref-save']")
     save_button.scroll_into_view_if_needed()
     box = save_button.bounding_box()
@@ -85,6 +102,7 @@ def test_narrow_layout_is_usable(page_and_server):
 
 def test_save_preferences_and_reload(page_and_server):
     page, _ = page_and_server
+    open_prefs(page)
     page.select_option("[data-testid='pref-home']", "北城飞鸟")
     page.select_option("[data-testid='pref-star']", "林北")
     page.select_option("[data-testid='pref-window']", "19:00-23:30")
@@ -96,6 +114,7 @@ def test_save_preferences_and_reload(page_and_server):
 
     page.reload(wait_until="domcontentloaded")
     page.wait_for_selector("body[data-ready='1']")
+    open_prefs(page)
     assert page.locator("[data-testid='pref-topn']").input_value() == "7"
     expect(page.locator("[data-testid='pref-saved']")).to_contain_text("北城飞鸟")
     expect(page.locator("[data-testid='pref-saved']")).to_contain_text("19:00–23:30")
@@ -105,6 +124,7 @@ def test_save_preferences_and_reload(page_and_server):
 @pytest.mark.parametrize("raw", ["0", "21", "-1", "", "abc", "5.5"])
 def test_invalid_topn_shows_hint_and_keeps_value(page_and_server, raw):
     page, _ = page_and_server
+    open_prefs(page)
     page.fill("[data-testid='pref-topn']", "5")
     page.click("[data-testid='pref-save']")
     expect(page.locator("[data-testid='toast']")).to_contain_text("偏好已保存")
@@ -122,6 +142,7 @@ def test_invalid_topn_shows_hint_and_keeps_value(page_and_server, raw):
 
     page.reload(wait_until="domcontentloaded")
     page.wait_for_selector("body[data-ready='1']")
+    open_prefs(page)
     assert page.locator("[data-testid='pref-topn']").input_value() == "5"
     expect(page.locator("[data-testid='pref-error']")).to_be_hidden()
 

@@ -1,0 +1,42 @@
+{
+  "gameId": "g-20261129-04",
+  "score": 41.2,
+  "rows": [
+    {
+      "key": "strong_matchup",
+      "kind": "base",
+      "label": "强强对话",
+      "delta": "+18.0",
+      "text": "强强对话：晨岛星群（第3，胜率 63%）对 高原飞驰（第2，胜率 69%），双方均在前四"
+    },
+    {
+      "key": "star_playing",
+      "kind": "base",
+      "label": "球星出战",
+      "delta": "+10.0",
+      "text": "球星出战：周野、陈江 进入首发名单"
+    },
+    {
+      "key": "popularity",
+      "kind": "popularity",
+      "label": "热门关注",
+      "delta": "+13.2",
+      "text": "关注度 88/100 × 系数 0.15 · 全美直播"
+    }
+  ],
+  "totalText": "41.2",
+  "factors": [
+    {
+      "factor": "strong_matchup",
+      "label": "强强对话",
+      "text": "强强对话：晨岛星群（第3，胜率 63%）对 高原飞驰（第2，胜率 69%），双方均在前四",
+      "delta": 18.0
+    },
+    {
+      "factor": "star_playing",
+      "label": "球星出战",
+      "text": "球星出战：周野、陈江 进入首发名单",
+      "delta": 10.0
+    }
+  ]
+}

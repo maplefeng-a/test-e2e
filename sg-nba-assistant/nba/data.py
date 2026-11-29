@@ -22,6 +22,21 @@ TIME_WINDOWS = {
     "22:00-02:00": ("22:00–02:00（跨午夜）", 22 * 60, 2 * 60),
 }
 
+# 榜单快捷时段（只用于首页筛选，不写回已保存偏好）
+VIEW_WINDOWS = {
+    "evening": ("今晚 19:00–23:30", 19 * 60, 23 * 60 + 30),
+    "morning": ("明早 06:00–12:00", 6 * 60, 12 * 60),
+}
+
+# 首页筛选选项顺序；pref 表示「跟随已保存的常看时段」
+VIEW_OPTIONS = [
+    {"key": "all", "label": "全部", "detail": "不限时段"},
+    {"key": "pref", "label": "按偏好", "detail": "跟随偏好"},
+    {"key": "evening", "label": "今晚", "detail": "19:00–23:30"},
+    {"key": "morning", "label": "明早", "detail": "06:00–12:00"},
+]
+VIEW_KEYS = [item["key"] for item in VIEW_OPTIONS]
+
 
 def _load(name: str):
     return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
@@ -96,8 +111,32 @@ class Dataset:
         }
 
     # ------------------------------------------------------------------ helpers
+    def window_definition(self, window_key: str) -> tuple[str, int | None, int | None]:
+        if window_key in TIME_WINDOWS:
+            return TIME_WINDOWS[window_key]
+        if window_key in VIEW_WINDOWS:
+            return VIEW_WINDOWS[window_key]
+        return TIME_WINDOWS["all"]
+
+    def resolve_view(self, view: str | None, preference_window: str | None) -> dict:
+        """把首页筛选选项解析成实际生效的时段；不读写任何偏好。"""
+
+        key = view if view in VIEW_KEYS else "all"
+        window_key = preference_window if key == "pref" else key
+        if window_key not in TIME_WINDOWS and window_key not in VIEW_WINDOWS:
+            window_key = "all"
+        label, start, end = self.window_definition(window_key)
+        return {
+            "view": key,
+            "windowKey": window_key,
+            "label": label,
+            "startMinutes": start,
+            "endMinutes": end,
+            "crossMidnight": start is not None and end is not None and end <= start,
+        }
+
     def window_intervals(self, window_key: str) -> list[tuple[int, int]] | None:
-        _, start, end = TIME_WINDOWS.get(window_key, TIME_WINDOWS["all"])
+        _, start, end = self.window_definition(window_key)
         if start is None:
             return None
         if end > start:
@@ -111,6 +150,17 @@ class Dataset:
             return True
         start, end = game["startMinutes"], game["endMinutes"]
         return any(start < upper and end > lower for lower, upper in intervals)
+
+    def tipoff_in_window(self, game: dict, window_key: str) -> bool:
+        """按开赛时间判定是否落在时段内（首页快捷时段用，跨午夜按区间判定）。"""
+
+        _, start, end = self.window_definition(window_key)
+        if start is None:
+            return True
+        moment = game["startMinutes"]
+        if end > start:
+            return start <= moment <= end
+        return moment >= start or moment <= end
 
     def describe(self, game: dict) -> dict:
         """把一条比赛数据转换成前端可直接渲染的结构（不含评分）。"""
@@ -161,4 +211,5 @@ class Dataset:
             "timeWindows": [
                 {"key": key, "label": label} for key, (label, _, _) in TIME_WINDOWS.items()
             ],
+            "viewWindows": [dict(item) for item in VIEW_OPTIONS],
         }

@@ -1,0 +1,20 @@
+{
+  "1440x900": {
+    "sectionOrder": [
+      "reco-section",
+      "preferences-panel",
+      "live-panel"
+    ],
+    "prefsOpen": false,
+    "subtitle": "合成赛程 25 场 · 未开始 19 / 进行中 2 / 已结束 4 · 时区 Asia/Shanghai"
+  },
+  "705x900": {
+    "sectionOrder": [
+      "reco-section",
+      "preferences-panel",
+      "live-panel"
+    ],
+    "prefsOpen": false,
+    "subtitle": "合成赛程 25 场 · 未开始 19 / 进行中 2 / 已结束 4 · 时区 Asia/Shanghai"
+  }
+}

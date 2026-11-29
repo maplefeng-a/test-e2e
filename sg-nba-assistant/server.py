@@ -104,13 +104,37 @@ class Handler(BaseHTTPRequestHandler):
         merged.update(saved or {})
         return merged
 
-    def recommendations(self, viewer: str, date: str | None) -> dict:
+    def flag(self, query: dict, name: str, default: bool = True) -> bool:
+        raw = query.get(name, [None])[0]
+        if raw is None:
+            return default
+        value = str(raw).strip().lower()
+        if value in ("1", "true", "yes", "on"):
+            return True
+        if value in ("0", "false", "no", "off"):
+            return False
+        raise ApiError(400, f"{name} 只能是 0/1/true/false", field=name)
+
+    def view(self, query: dict) -> str | None:
+        raw = query.get("window", [None])[0]
+        if raw is None:
+            return None
+        if raw not in data_module.VIEW_KEYS:
+            raise ApiError(400, f"window 只能是 {'/'.join(data_module.VIEW_KEYS)}", field="window")
+        return raw
+
+    def recommendations(self, viewer: str, date: str | None, view: str | None = None,
+                        include_finished: bool = True) -> dict:
         preferences = self.preferences_for(viewer)
         feedback = self.server.store.get_feedback(viewer)
         target = date or DATASET.current_date
         if target not in DATASET.dates:
             raise ApiError(400, f"日期 {target} 不在合成赛程中", field="date")
-        return recommend_module.recommend(DATASET, preferences, target, feedback)
+        return recommend_module.recommend(
+            DATASET, preferences, target, feedback,
+            view=view, include_finished=include_finished,
+            window_mode="tipoff" if view is not None else "overlap",
+        )
 
     # ------------------------------------------------------------------ routes
     def do_GET(self) -> None:  # noqa: N802
@@ -137,7 +161,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/recommendations":
                 viewer = self.viewer(query)
                 date = query.get("date", [None])[0]
-                return self.send_json(200, {"ok": True, **self.recommendations(viewer, date)})
+                view = self.view(query)
+                include_finished = self.flag(query, "includeFinished", default=True)
+                return self.send_json(200, {"ok": True, **self.recommendations(
+                    viewer, date, view, include_finished)})
             if path == "/api/live-scenes":
                 return self.send_json(200, {"ok": True, "items": DATASET.scenes})
             if path == "/api/live-advice":
