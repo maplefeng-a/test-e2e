@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 GAMES = json.loads((ROOT / "games.json").read_text(encoding="utf-8"))
 DB = os.environ.get("NBA_FIXTURE_DB", "/tmp/sg-topn-fixture.sqlite")
 VIEWERS = {"A", "B", "C"}
-DEFAULT_TOP_N = 5
+DEFAULT_TOP_N = 7
 MIN_TOP_N = 1
 MAX_TOP_N = 20
 
