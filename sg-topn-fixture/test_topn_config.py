@@ -7,6 +7,7 @@
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -19,7 +20,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parent
 GAMES = json.loads((ROOT / "games.json").read_text(encoding="utf-8"))
 AVAILABLE = len(GAMES)
-DEFAULT_TOP_N = 7
+DEFAULT_TOP_N = 6
 VIEWERS = ("A", "B", "C")
 
 
@@ -110,26 +111,32 @@ class TopNConfigTest(unittest.TestCase):
         self.assertEqual(200, status, body)
         return len(body["items"])
 
-    def test_default_is_seven_before_any_save(self):
-        # Issue #18 需求确认：默认 7 条。
-        self.assertEqual(7, DEFAULT_TOP_N)
-        self.assertEqual(7, self.fixture.preferences("A")["topN"])
-        self.assertEqual(7, self.list_len("A"))
+    def test_default_is_six_before_any_save(self):
+        # 第 2 轮需求：从未保存过 TopN 的身份默认 6 条（第 1 轮为 7 条）。
+        self.assertEqual(6, DEFAULT_TOP_N)
+        self.assertEqual(6, self.fixture.preferences("A")["topN"])
+        self.assertEqual(6, self.list_len("A"))
+        status, body = self.fixture.recommendations("A")
+        self.assertEqual(200, status, body)
+        self.assertEqual(6, body["topN"])
+        self.assertEqual("preference", body["limitSource"])
         for viewer in VIEWERS:
-            self.assertEqual(7, self.fixture.preferences(viewer)["topN"])
+            self.assertEqual(6, self.fixture.preferences(viewer)["topN"])
 
     def test_saved_three_and_five_keep_their_values(self):
-        # 已明确保存 3 条或 5 条的身份不被新默认覆盖。
-        for viewer, value in (("A", 3), ("B", 5)):
+        # 已明确保存的 B=3、C=5 不被新默认 6 覆盖，重启后仍为 3/5。
+        for viewer, value in (("B", 3), ("C", 5)):
             status, body = self.fixture.save(viewer, value)
             self.assertEqual(200, status, body)
+            self.assertEqual(value, body["topN"])
         self.fixture.restart()
-        self.assertEqual(3, self.fixture.preferences("A")["topN"])
-        self.assertEqual(3, self.list_len("A"))
-        self.assertEqual(5, self.fixture.preferences("B")["topN"])
-        self.assertEqual(5, self.list_len("B"))
-        # 从未保存过的 C 用新默认值。
-        self.assertEqual(7, self.fixture.preferences("C")["topN"])
+        self.assertEqual(3, self.fixture.preferences("B")["topN"])
+        self.assertEqual(3, self.list_len("B"))
+        self.assertEqual(5, self.fixture.preferences("C")["topN"])
+        self.assertEqual(5, self.list_len("C"))
+        # 从未保存过的 A 用新默认值 6。
+        self.assertEqual(6, self.fixture.preferences("A")["topN"])
+        self.assertEqual(6, self.list_len("A"))
 
     def test_saves_one_seven_twenty_within_range(self):
         for value in (1, 7, 20):
@@ -160,6 +167,16 @@ class TopNConfigTest(unittest.TestCase):
         for viewer, value in (("A", 7), ("B", 3), ("C", 12)):
             self.assertEqual(value, self.fixture.preferences(viewer)["topN"])
             self.assertEqual(min(value, AVAILABLE), self.list_len(viewer))
+
+    def test_explicit_limit_wins_for_unsaved_viewer_without_writing_back(self):
+        # 未保存身份默认 6，显式 limit=9 优先且不回写保存值。
+        status, body = self.fixture.recommendations("A", limit=9)
+        self.assertEqual(200, status, body)
+        self.assertEqual(9, len(body["items"]))
+        self.assertEqual("explicit", body["limitSource"])
+        self.assertEqual(6, body["topN"])
+        self.assertEqual(6, self.fixture.preferences("A")["topN"])
+        self.assertEqual(6, self.list_len("A"))
 
     def test_explicit_limit_wins_and_keeps_saved_value(self):
         self.fixture.save("A", 7)
@@ -192,6 +209,22 @@ class TopNConfigTest(unittest.TestCase):
             self.assertIn("error", body)
             self.assertEqual(7, self.fixture.preferences("A")["topN"])
             self.assertEqual(7, self.list_len("A"))
+
+    def test_legacy_db_without_top_n_column_is_migrated(self):
+        # 旧库只有 league 列：启动时补 top_n 列，存量身份取默认 6，不因缺列报错。
+        self.fixture.stop()
+        db = sqlite3.connect(str(self.fixture.db_path))
+        db.execute("DROP TABLE IF EXISTS preferences")
+        db.execute("CREATE TABLE preferences (viewer TEXT PRIMARY KEY, league TEXT NOT NULL)")
+        db.execute("INSERT INTO preferences (viewer, league) VALUES ('A', 'NBA')")
+        db.commit()
+        db.close()
+        self.fixture.start()
+        self.assertEqual(6, self.fixture.preferences("A")["topN"])
+        status, body = self.fixture.save("A", 3)
+        self.assertEqual(200, status, body)
+        self.assertEqual(3, self.fixture.preferences("A")["topN"])
+        self.assertEqual(3, self.list_len("A"))
 
     def test_invalid_limit_is_rejected(self):
         self.fixture.save("A", 7)
