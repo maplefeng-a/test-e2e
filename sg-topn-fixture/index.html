@@ -5,23 +5,74 @@
 <title>观赛助手</title>
 <main>
   <h1>推荐比赛</h1>
+  <!-- novalidate：交给服务端做 1–20 的权威校验，保存被拒绝时页面回显仍然生效的原值。 -->
+  <form id="topn-form" novalidate>
+    <label for="topn">首页推荐场次（1–20）</label>
+    <input id="topn" name="topn" type="number" min="1" max="20" step="1" required>
+    <button type="submit">保存</button>
+  </form>
   <p id="status" role="status"></p>
   <ol id="matches"></ol>
 </main>
 <script>
   const viewer = new URLSearchParams(location.search).get('viewer') || 'A';
+  const form = document.querySelector('#topn-form');
+  const input = document.querySelector('#topn');
   const status = document.querySelector('#status');
-  fetch('/api/recommendations?' + new URLSearchParams({ viewer })).then(response => {
-    if (!response.ok) throw new Error('比赛读取失败');
-    return response.json();
-  }).then(({ items }) => {
-    const matches = document.querySelector('#matches');
+  const matches = document.querySelector('#matches');
+
+  function showStatus(message) { status.textContent = message; }
+
+  function renderMatches(items) {
+    matches.replaceChildren();
     for (const game of items) {
       const match = document.createElement('li');
       match.textContent = game.home + ' 对 ' + game.away + ' · ' + game.tipoff;
       matches.append(match);
     }
-    status.textContent = '共 ' + items.length + ' 场';
-  }).catch(error => { status.textContent = error.message; });
+  }
+
+  async function loadPreferences() {
+    const response = await fetch('/api/preferences?' + new URLSearchParams({ viewer }));
+    if (!response.ok) throw new Error('偏好读取失败');
+    const preference = await response.json();
+    input.value = String(preference.topN);
+    return preference;
+  }
+
+  async function loadRecommendations() {
+    const response = await fetch('/api/recommendations?' + new URLSearchParams({ viewer }));
+    if (!response.ok) throw new Error('比赛读取失败');
+    const { items, topN } = await response.json();
+    renderMatches(items);
+    showStatus('共 ' + items.length + ' 场（首页配置 ' + topN + ' 场）');
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      const response = await fetch('/api/preferences?' + new URLSearchParams({ viewer }), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ league: 'NBA', topN: Number(input.value) }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        // 保存被拒绝时，回显仍在生效的原值，旧值继续有效。
+        await loadPreferences();
+        showStatus(body.error || '保存失败');
+        return;
+      }
+      input.value = String(body.topN);
+      await loadRecommendations();
+    } catch (error) { showStatus(error.message); }
+  });
+
+  (async () => {
+    try {
+      await loadPreferences();
+      await loadRecommendations();
+    } catch (error) { showStatus(error.message); }
+  })();
 </script>
 </html>
