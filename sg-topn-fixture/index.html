@@ -5,23 +5,71 @@
 <title>观赛助手</title>
 <main>
   <h1>推荐比赛</h1>
+  <form id="config" novalidate>
+    <label for="topn">首页推荐场次数（1–20）</label>
+    <input id="topn" name="topn" type="number" min="1" max="20" step="1" inputmode="numeric" required>
+    <button type="submit">保存</button>
+  </form>
+  <p id="notice" role="alert"></p>
   <p id="status" role="status"></p>
   <ol id="matches"></ol>
 </main>
 <script>
   const viewer = new URLSearchParams(location.search).get('viewer') || 'A';
   const status = document.querySelector('#status');
-  fetch('/api/recommendations?' + new URLSearchParams({ viewer })).then(response => {
-    if (!response.ok) throw new Error('比赛读取失败');
-    return response.json();
-  }).then(({ items }) => {
-    const matches = document.querySelector('#matches');
+  const notice = document.querySelector('#notice');
+  const form = document.querySelector('#config');
+  const input = document.querySelector('#topn');
+  const list = document.querySelector('#matches');
+  let savedTopN = null;
+
+  const query = () => new URLSearchParams({ viewer }).toString();
+
+  function render(items) {
+    list.replaceChildren();
     for (const game of items) {
       const match = document.createElement('li');
       match.textContent = game.home + ' 对 ' + game.away + ' · ' + game.tipoff;
-      matches.append(match);
+      list.append(match);
     }
     status.textContent = '共 ' + items.length + ' 场';
-  }).catch(error => { status.textContent = error.message; });
+  }
+
+  async function loadRecommendations() {
+    const response = await fetch('/api/recommendations?' + query());
+    if (!response.ok) throw new Error('比赛读取失败');
+    render((await response.json()).items);
+  }
+
+  async function loadConfig() {
+    const response = await fetch('/api/topn?' + query());
+    if (!response.ok) throw new Error('配置读取失败');
+    savedTopN = (await response.json()).topN;
+    input.value = String(savedTopN);
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    notice.textContent = '';
+    try {
+      const response = await fetch('/api/topn?' + query(), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topN: Number(input.value) }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || '保存失败');
+      savedTopN = payload.topN;
+      input.value = String(savedTopN);
+      await loadRecommendations();
+      notice.textContent = '已保存：' + savedTopN + ' 场';
+    } catch (error) {
+      input.value = String(savedTopN);
+      notice.textContent = '保存失败：' + error.message + '（仍为 ' + savedTopN + ' 场）';
+      await loadRecommendations().catch(() => {});
+    }
+  });
+
+  loadConfig().then(loadRecommendations).catch(error => { status.textContent = error.message; });
 </script>
 </html>
