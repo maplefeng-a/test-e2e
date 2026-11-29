@@ -1,0 +1,4 @@
+data/state.sqlite
+data/*.sqlite
+__pycache__/
+.pytest_cache/

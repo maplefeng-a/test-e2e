@@ -1,0 +1,69 @@
+{
+  "firstCard": {
+    "gameId": "g-20261129-04",
+    "score": "41.2",
+    "status": "进行中",
+    "time": "开赛 19:00\n预计结束 21:10",
+    "matchup": "高原飞驰vs晨岛星群",
+    "box": {
+      "x": 36,
+      "y": 257.03125,
+      "width": 1010,
+      "height": 205.34375
+    }
+  },
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "metricsBefore": {
+    "scrollY": 0,
+    "innerWidth": 1440,
+    "docScrollWidth": 1440,
+    "bodyScrollWidth": 1440
+  },
+  "metricsAfterExpand": {
+    "scrollY": 0,
+    "innerWidth": 1440,
+    "docScrollWidth": 1440,
+    "bodyScrollWidth": 1440
+  },
+  "filters": {
+    "date": {
+      "x": 91.015625,
+      "y": 92.5,
+      "width": 118,
+      "height": 35
+    },
+    "includeFinished": {
+      "x": 867.625,
+      "y": 93,
+      "width": 85.359375,
+      "height": 34
+    },
+    "all": {
+      "x": 49,
+      "y": 135.5,
+      "width": 64,
+      "height": 42.53125
+    },
+    "pref": {
+      "x": 119,
+      "y": 135.5,
+      "width": 64,
+      "height": 42.53125
+    },
+    "evening": {
+      "x": 189,
+      "y": 135.5,
+      "width": 80.09375,
+      "height": 42.53125
+    },
+    "morning": {
+      "x": 275.09375,
+      "y": 135.5,
+      "width": 80.09375,
+      "height": 42.53125
+    }
+  }
+}

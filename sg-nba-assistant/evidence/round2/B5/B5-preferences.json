@@ -1,0 +1,19 @@
+{
+  "before": {
+    "homeTeam": "北城飞鸟",
+    "starPlayer": "林北",
+    "competition": "常规赛",
+    "timeWindow": "19:00-23:30",
+    "topN": 4,
+    "onlyHomeTeam": false
+  },
+  "after": {
+    "homeTeam": "北城飞鸟",
+    "starPlayer": "林北",
+    "competition": "常规赛",
+    "timeWindow": "19:00-23:30",
+    "topN": 4,
+    "onlyHomeTeam": false
+  },
+  "summary": "主队 北城飞鸟 · 球星 林北 · 赛事 常规赛 · 时段 19:00–23:30 · 条数 4"
+}

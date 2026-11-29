@@ -1,0 +1,17 @@
+{
+  "gameId": "g-20261129-04",
+  "base": 41.2,
+  "notInterested": -18.8,
+  "notInterestedRow": {
+    "key": "feedback",
+    "delta": "-60.0",
+    "label": "反馈扣分"
+  },
+  "watched": 16.2,
+  "watchedRow": {
+    "key": "feedback",
+    "delta": "-25.0",
+    "label": "反馈扣分"
+  },
+  "cleared": 41.2
+}
